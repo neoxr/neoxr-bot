@@ -38,39 +38,63 @@ jobs:
 
       - name: Check for Package Updates
         id: check-update
+        shell: bash
         run: |
-          WB_VER=$(npm view @neoxr/wb version)
+          WB_VER=$(git ls-remote --tags --refs https://github.com/neoxr/wb.git \
+            | awk '{sub("refs/tags/", "", $2); print $2}' \
+            | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' \
+            | sort -V \
+            | tail -n 1)
+
           STORE_VER=$(npm view @neoxr/store version)
-          echo "Latest @neoxr/wb on NPM: $WB_VER"
+
+          if [[ -z "$WB_VER" || -z "$STORE_VER" ]]; then
+            echo "Failed to retrieve package versions"
+            exit 1
+          fi
+
+          echo "Latest @neoxr/wb on GitHub: $WB_VER"
           echo "Latest @neoxr/store on NPM: $STORE_VER"
 
-          yarn add @neoxr/wb@latest @neoxr/store@latest
+          WB_CURRENT=$(node -p "require('./package.json').dependencies['@neoxr/wb']")
+          STORE_CURRENT=$(node -p "require('./package.json').dependencies['@neoxr/store']")
 
-          if git diff --quiet package.json; then
-            echo "has_update=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "has_update=true" >> "$GITHUB_OUTPUT"
+          CHANGES=()
+          BRANCH_PARTS=()
+          PACKAGES=()
 
-            # Deteksi package mana saja yang mengalami update
-            CHANGES=()
-            BRANCH_PARTS=()
-
-            if git diff package.json | grep -q '"@neoxr/wb"'; then
-              CHANGES+=("@neoxr/wb to v${WB_VER}")
-              BRANCH_PARTS+=("wb-v${WB_VER}")
-            fi
-
-            if git diff package.json | grep -q '"@neoxr/store"'; then
-              CHANGES+=("@neoxr/store to v${STORE_VER}")
-              BRANCH_PARTS+=("store-v${STORE_VER}")
-            fi
-
-            SUMMARY=$(IFS=", "; echo "${CHANGES[*]}")
-            BRANCH_NAME="bump-$(IFS="-"; echo "${BRANCH_PARTS[*]}")"
-
-            echo "summary=$SUMMARY" >> "$GITHUB_OUTPUT"
-            echo "branch_name=$BRANCH_NAME" >> "$GITHUB_OUTPUT"
+          if [[ "$WB_CURRENT" != "github:neoxr/wb#$WB_VER" ]]; then
+            PACKAGES+=("@neoxr/wb@github:neoxr/wb#$WB_VER")
+            CHANGES+=("@neoxr/wb to $WB_VER")
+            BRANCH_PARTS+=("wb-$WB_VER")
           fi
+
+          if [[ "$STORE_CURRENT" != "^$STORE_VER" && "$STORE_CURRENT" != "$STORE_VER" ]]; then
+            PACKAGES+=("@neoxr/store@$STORE_VER")
+            CHANGES+=("@neoxr/store to v$STORE_VER")
+            BRANCH_PARTS+=("store-v$STORE_VER")
+          fi
+
+          if [[ ${#PACKAGES[@]} -eq 0 ]]; then
+            echo "All packages are up to date"
+            echo "has_update=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          yarn add "${PACKAGES[@]}"
+
+          if git diff --quiet -- package.json yarn.lock; then
+            echo "has_update=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          SUMMARY=$(printf ', %s' "${CHANGES[@]}")
+          SUMMARY="${SUMMARY:2}"
+          BRANCH_NAME="bump-$(IFS="-"; echo "${BRANCH_PARTS[*]}")"
+
+          echo "has_update=true" >> "$GITHUB_OUTPUT"
+          echo "summary=$SUMMARY" >> "$GITHUB_OUTPUT"
+          echo "branch_name=$BRANCH_NAME" >> "$GITHUB_OUTPUT"
 
       - name: Create Branch, PR and Merge
         if: steps.check-update.outputs.has_update == 'true'
