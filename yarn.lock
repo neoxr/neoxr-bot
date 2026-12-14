@@ -232,6 +232,40 @@
   resolved "https://registry.yarnpkg.com/@keyv/serialize/-/serialize-1.1.1.tgz#0c01dd3a3483882af7cf3878d4e71d505c81fc4a"
   integrity sha512-dXn3FZhPv0US+7dtJsIi2R+c7qWYiReoEh5zUntWCf4oSpMNib8FDhSoed6m3QyZdx5hK7iLFkYk3rNxwt8vTA==
 
+"@neoxr/ab-test@npm:@neoxr/wb":
+  version "6.0.5"
+  resolved "https://registry.yarnpkg.com/@neoxr/wb/-/wb-6.0.5.tgz#0b12bae20ede80aa3d5877263c2fc779fda2c765"
+  integrity sha512-tWW2pX9XaDeWPcs2XYf7/GA76RFlcoD5E4GJhmqbjj08Shl6/kjszBsGnh7xPVPRspLIYz5FWsALyYBJvXC6uA==
+  dependencies:
+    "@cacheable/node-cache" "~3.0.1"
+    "@neoxr/api" "^1.5.3"
+    "@neoxr/helper" latest
+    awesome-phonenumber "~2.59.0"
+    bytes "^3.1.2"
+    chalk "4.1.0"
+    chokidar "~4.0.3"
+    colors "~1.4.0"
+    date-fns "^4.1.0"
+    dotenv "^16.0.1"
+    file-type "~16.5.2"
+    flatted "^3.3.3"
+    fluent-ffmpeg "~2.1.3"
+    form-data "~4.0.0"
+    libphonenumber-js "^1.13.10"
+    lodash "^4.17.21"
+    mime-types "~2.1.32"
+    mongodb "~4.9.0"
+    morgan "^1.10.0"
+    node-cron "~3.0.0"
+    node-id3 "^0.2.7"
+    node-webpmux "^3.1.0"
+    path "~0.12.7"
+    pino "^9.6"
+    qrcode-terminal "^0.12.0"
+    rootpath "^0.1.2"
+    sharp "0.34.5"
+    syntax-error "~1.4.0"
+
 "@neoxr/api@^1.5.3":
   version "1.5.3"
   resolved "https://registry.yarnpkg.com/@neoxr/api/-/api-1.5.3.tgz#6fdd203dfd71e968e28041105f34be9aac04080e"
@@ -255,12 +289,46 @@
   resolved "https://registry.yarnpkg.com/@neoxr/store/-/store-0.0.8.tgz#fec39ab777f9384db4480a6d3a4871fbe811d422"
   integrity sha512-oRETD4mvMQkrYMF2xa7DtwMhgBXnpp1ybil413zy+8Vb57wNyG2RVW18A5iOyVbIGNvqVtW3y36pSQyJQ7ggYg==
 
-"@neoxr/wb@^6.0.5":
-  version "6.0.5"
-  resolved "https://registry.yarnpkg.com/@neoxr/wb/-/wb-6.0.5.tgz#0b12bae20ede80aa3d5877263c2fc779fda2c765"
-  integrity sha512-tWW2pX9XaDeWPcs2XYf7/GA76RFlcoD5E4GJhmqbjj08Shl6/kjszBsGnh7xPVPRspLIYz5FWsALyYBJvXC6uA==
+"@neoxr/wb@github:neoxr/wb#6.0.7":
+  version "6.0.7"
+  resolved "https://codeload.github.com/neoxr/wb/tar.gz/fc946660cf083b52c77a324e112dd2d9866523e3"
   dependencies:
     "@cacheable/node-cache" "~3.0.1"
+    "@neoxr/ab-test" "npm:@neoxr/wb"
+    "@neoxr/api" "^1.5.3"
+    "@neoxr/helper" latest
+    awesome-phonenumber "~2.59.0"
+    bytes "^3.1.2"
+    chalk "4.1.0"
+    chokidar "~4.0.3"
+    colors "~1.4.0"
+    date-fns "^4.1.0"
+    dotenv "^16.0.1"
+    file-type "~16.5.2"
+    flatted "^3.3.3"
+    fluent-ffmpeg "~2.1.3"
+    form-data "~4.0.0"
+    libphonenumber-js "^1.13.10"
+    lodash "^4.17.21"
+    mime-types "~2.1.32"
+    mongodb "~4.9.0"
+    morgan "^1.10.0"
+    node-cron "~3.0.0"
+    node-id3 "^0.2.7"
+    node-webpmux "^3.1.0"
+    path "~0.12.7"
+    pino "^9.6"
+    qrcode-terminal "^0.12.0"
+    rootpath "^0.1.2"
+    sharp "0.34.5"
+    syntax-error "~1.4.0"
+
+"@neoxr/wb@github:neoxr/wb#6.0.8":
+  version "6.0.8"
+  resolved "https://codeload.github.com/neoxr/wb/tar.gz/e6ab7c29ac67a191f207351121d8fbe753c27811"
+  dependencies:
+    "@cacheable/node-cache" "~3.0.1"
+    "@neoxr/ab-test" "npm:@neoxr/wb"
     "@neoxr/api" "^1.5.3"
     "@neoxr/helper" latest
     awesome-phonenumber "~2.59.0"
