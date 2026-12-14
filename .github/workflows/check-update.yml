@@ -40,31 +40,47 @@ jobs:
         id: check-update
         shell: bash
         run: |
-          WB_VER=$(git ls-remote --tags --refs https://github.com/neoxr/wb.git \
-            | awk '{sub("refs/tags/", "", $2); print $2}' \
-            | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' \
-            | sort -V \
-            | tail -n 1)
+          WB_TAG=$(git ls-remote --tags --refs https://github.com/neoxr/wb.git | node -e '
+            const fs = require("fs");
+            const tags = fs.readFileSync(0, "utf8")
+              .trim().split("\n")
+              .map(l => l.split("refs/tags/")[1])
+              .filter(t => t && /^v?\d+\.\d+\.\d+$/.test(t));
+            tags.sort((a, b) => {
+              const pa = a.replace(/^v/, "").split(".").map(Number);
+              const pb = b.replace(/^v/, "").split(".").map(Number);
+              for (let i = 0; i < 3; i++) {
+                if (pa[i] !== pb[i]) return pb[i] - pa[i];
+              }
+              return a.startsWith("v") - b.startsWith("v");
+            });
+            console.log(tags[0] || "");
+          ' || true)
 
-          STORE_VER=$(npm view @neoxr/store version)
+          WB_VER="${WB_TAG#v}"
+          STORE_VER=$(npm view @neoxr/store version || true)
 
           if [[ -z "$WB_VER" || -z "$STORE_VER" ]]; then
-            echo "Failed to retrieve package versions"
+            echo "Failed to retrieve package versions (WB_VER=$WB_VER, STORE_VER=$STORE_VER)"
             exit 1
           fi
 
-          echo "Latest @neoxr/wb on GitHub: $WB_VER"
+          echo "Latest @neoxr/wb on GitHub: $WB_TAG (version: $WB_VER)"
           echo "Latest @neoxr/store on NPM: $STORE_VER"
 
-          WB_CURRENT=$(node -p "require('./package.json').dependencies['@neoxr/wb']")
-          STORE_CURRENT=$(node -p "require('./package.json').dependencies['@neoxr/store']")
+          WB_CURRENT=$(node -p "(require('./package.json').dependencies || {})['@neoxr/wb'] || ''")
+          STORE_CURRENT=$(node -p "(require('./package.json').dependencies || {})['@neoxr/store'] || ''")
 
           CHANGES=()
           BRANCH_PARTS=()
           PACKAGES=()
 
           if [[ "$WB_CURRENT" != "github:neoxr/wb#$WB_VER" ]]; then
-            PACKAGES+=("@neoxr/wb@github:neoxr/wb#$WB_VER")
+            if [[ "$(yarn --version)" == 1.* ]]; then
+              PACKAGES+=("github:neoxr/wb#${WB_VER}")
+            else
+              PACKAGES+=("@neoxr/wb@github:neoxr/wb#${WB_VER}")
+            fi
             CHANGES+=("@neoxr/wb to $WB_VER")
             BRANCH_PARTS+=("wb-$WB_VER")
           fi
@@ -103,7 +119,7 @@ jobs:
           BRANCH_NAME: ${{ steps.check-update.outputs.branch_name }}
           SUMMARY: ${{ steps.check-update.outputs.summary }}
         run: |
-          if git ls-remote --heads origin "$BRANCH_NAME" | grep -q "$BRANCH_NAME"; then
+          if git ls-remote --heads origin "$BRANCH_NAME" | grep -q "refs/heads/${BRANCH_NAME}$"; then
             echo "Branch $BRANCH_NAME already exists, skipping..."
             exit 0
           fi
