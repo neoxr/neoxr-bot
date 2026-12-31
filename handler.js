@@ -18,39 +18,58 @@ import schema from './lib/schema.js'
 
 if (!global.typo) global.typo = new Map()
 
-const autoDownloadSeen = new Map()
-const AUTO_DOWNLOAD_DEDUPE_TTL = 30 * 1000
+const messageSnapshots = new Map()
+const MESSAGE_SNAPSHOT_TTL = 10 * 60 * 1000
+const MESSAGE_SNAPSHOT_MAX = 5000
 
-const getDuplicateAutoDownloadLinks = (m, body, Utils, enabled) => {
-   if (!enabled) return new Set()
-   const links = body ? Utils.generateLink(body) || [] : []
-   const socialLinks = [...new Set(links.filter(link => Utils.socmed(link)).map(link =>
-      link.split('#')[0].split('?')[0].replace(/\/$/, '').toLowerCase()
-   ))]
-   if (!socialLinks.length) return new Set()
+const getMessageFingerprint = (m, body) => JSON.stringify({
+   text: String(m.text ?? body ?? '').trim()
+})
 
+const getSnapshotMessageId = (m) => {
+   const isEdit = m.isEdit || m.mtype === 'editedMessage'
+   if (!isEdit) return m.key?.id
+
+   // Pada event editedMessage, key.id adalah ID event edit yang baru.
+   // ID pesan yang diedit ada di targetMessageKey.
+   return m.message?.secretEncryptedMessage?.targetMessageKey?.id
+      ?? m.edited?.secretEncryptedMessage?.targetMessageKey?.id
+      ?? m.editedId
+      ?? null
+}
+
+const shouldSkipDuplicateMessage = (m, body) => {
+   const messageId = getSnapshotMessageId(m)
+   if (!messageId || !m.chat) return false
+
+   const key = `${m.chat}:${messageId}`
    const now = Date.now()
-   for (const [key, time] of autoDownloadSeen) {
-      if (now - time > AUTO_DOWNLOAD_DEDUPE_TTL) autoDownloadSeen.delete(key)
+
+   for (const [snapshotKey, snapshot] of messageSnapshots) {
+      if (now - snapshot.timestamp > MESSAGE_SNAPSHOT_TTL) messageSnapshots.delete(snapshotKey)
    }
 
-   const duplicates = new Set()
-   for (const link of socialLinks) {
-      const key = `${m.chat}:${m.sender}:${link}`
-      const previous = autoDownloadSeen.get(key)
-      if (previous !== undefined && now - previous <= AUTO_DOWNLOAD_DEDUPE_TTL) {
-         duplicates.add(link)
-      } else {
-         if (autoDownloadSeen.size >= 1000) autoDownloadSeen.delete(autoDownloadSeen.keys().next().value)
-         autoDownloadSeen.set(key, now)
-      }
+   const fingerprint = getMessageFingerprint(m, body)
+   const previous = messageSnapshots.get(key)
+
+   if (previous?.fingerprint === fingerprint) return true
+
+   if (!previous && messageSnapshots.size >= MESSAGE_SNAPSHOT_MAX) {
+      messageSnapshots.delete(messageSnapshots.keys().next().value)
    }
-   return duplicates
+
+   messageSnapshots.set(key, { fingerprint, timestamp: now })
+   return false
 }
 
 export default async (client, context) => {
    try {
       let { store, m, body, prefix, plugins, commands, args, command, text, prefixes, core, system, connector } = context
+
+      if (shouldSkipDuplicateMessage(m, body)) {
+         console.log('[HANDLER] Duplicate message content skipped:', m.chat, getSnapshotMessageId(m), m.mtype)
+         return
+      }
 
       const [groupMetadata, blockList] = await Promise.all([
          m.isGroup ? client.groupMetadata?.(m.chat) : Promise.resolve({}),
@@ -338,8 +357,6 @@ export default async (client, context) => {
          }
       } else {
          const excluded = ['anti_link', 'anti_tagall', 'anti_virtex', 'filter']
-         const duplicateAutoDownloadLinks = getDuplicateAutoDownloadLinks(m, body, Utils, setting.autodownload)
-
          const is_events = Object.fromEntries(Object.entries(plugins).filter(([name, prop]) => !prop.run.usage))
          for (const [pluginPath, pluginData] of Object.entries(is_events)) {
             const name = path.basename(pluginPath, '.js')
@@ -363,14 +380,6 @@ export default async (client, context) => {
 
             if (setting.antispam && isSpam && /HOLD/.test(isSpam.state)) continue
             if (event.error) continue
-            if (event.download && duplicateAutoDownloadLinks.size) {
-               const eventLinks = body ? Utils.generateLink(body) || [] : []
-               const hasDuplicateLink = eventLinks.some(link => {
-                  const normalized = link.split('#')[0].split('?')[0].replace(/\/$/, '').toLowerCase()
-                  return duplicateAutoDownloadLinks.has(normalized)
-               })
-               if (hasDuplicateLink) continue
-            }
             if (event.owner && !isOwner) continue
             if (event.group && !m.isGroup) continue
 
