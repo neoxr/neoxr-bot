@@ -323,9 +323,9 @@
     sharp "0.34.5"
     syntax-error "~1.4.0"
 
-"@neoxr/wb@github:neoxr/wb#6.0.9":
-  version "6.0.9"
-  resolved "https://codeload.github.com/neoxr/wb/tar.gz/4e2a8043f2f9bb37e718fc4fbe61e2d072722161"
+"@neoxr/wb@github:neoxr/wb#6.0.11":
+  version "6.0.11"
+  resolved "https://codeload.github.com/neoxr/wb/tar.gz/e797a7e8ddd50973e7582c8905efaff17dcd559a"
   dependencies:
     "@cacheable/node-cache" "~3.0.1"
     "@neoxr/ab-test" "npm:@neoxr/wb"
