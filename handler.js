@@ -16,6 +16,36 @@ import schema from './lib/schema.js'
 
 if (!global.typo) global.typo = new Map()
 
+const autoDownloadSeen = new Map()
+const AUTO_DOWNLOAD_DEDUPE_TTL = 30 * 1000
+
+const getDuplicateAutoDownloadLinks = (m, body, Utils, enabled) => {
+   if (!enabled) return new Set()
+   const links = body ? Utils.generateLink(body) || [] : []
+   const socialLinks = [...new Set(links.filter(link => Utils.socmed(link)).map(link =>
+      link.split('#')[0].split('?')[0].replace(/\/$/, '').toLowerCase()
+   ))]
+   if (!socialLinks.length) return new Set()
+
+   const now = Date.now()
+   for (const [key, time] of autoDownloadSeen) {
+      if (now - time > AUTO_DOWNLOAD_DEDUPE_TTL) autoDownloadSeen.delete(key)
+   }
+
+   const duplicates = new Set()
+   for (const link of socialLinks) {
+      const key = `${m.chat}:${m.sender}:${link}`
+      const previous = autoDownloadSeen.get(key)
+      if (previous !== undefined && now - previous <= AUTO_DOWNLOAD_DEDUPE_TTL) {
+         duplicates.add(link)
+      } else {
+         if (autoDownloadSeen.size >= 1000) autoDownloadSeen.delete(autoDownloadSeen.keys().next().value)
+         autoDownloadSeen.set(key, now)
+      }
+   }
+   return duplicates
+}
+
 export default async (client, ctx) => {
    let { store, m, body, prefix, plugins, commands, args, command, text, prefixes, core, system } = ctx
    try {
@@ -307,6 +337,7 @@ export default async (client, ctx) => {
             }
          }
       } else {
+         const duplicateAutoDownloadLinks = getDuplicateAutoDownloadLinks(m, body, Utils, setting.autodownload)
          const is_events = Object.fromEntries(Object.entries(plugins).filter(([name, prop]) => !prop.run.usage))
          for (const [pluginPath, pluginData] of Object.entries(is_events)) {
             const name = path.basename(pluginPath, '.js')
@@ -328,6 +359,14 @@ export default async (client, ctx) => {
             }
             if (setting.antispam && isSpam && /HOLD/.test(isSpam.state)) continue
             if (event.error) continue
+            if (event.download && duplicateAutoDownloadLinks.size) {
+               const eventLinks = body ? Utils.generateLink(body) || [] : []
+               const hasDuplicateLink = eventLinks.some(link => {
+                  const normalized = link.split('#')[0].split('?')[0].replace(/\/$/, '').toLowerCase()
+                  return duplicateAutoDownloadLinks.has(normalized)
+               })
+               if (hasDuplicateLink) continue
+            }
             if (event.owner && !isOwner) continue
             if (event.group && !m.isGroup) continue
             if (event.limit && !event.game && users.limit < 1 && body && Utils.generateLink(body) && Utils.generateLink(body).some(v => Utils.socmed(v))) return client.reply(m.chat, `⚠️ You reached the limit and will be reset at 00.00\n\nTo get more limits upgrade to premium plan.`, m).then(() => {
