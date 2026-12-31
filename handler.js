@@ -30,8 +30,6 @@ const getSnapshotMessageId = (m) => {
    const isEdit = m.isEdit || m.mtype === 'editedMessage'
    if (!isEdit) return m.key?.id
 
-   // Pada event editedMessage, key.id adalah ID event edit yang baru.
-   // ID pesan yang diedit ada di targetMessageKey.
    return m.message?.secretEncryptedMessage?.targetMessageKey?.id
       ?? m.edited?.secretEncryptedMessage?.targetMessageKey?.id
       ?? m.editedId
