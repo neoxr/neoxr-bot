@@ -289,9 +289,9 @@
   resolved "https://registry.yarnpkg.com/@neoxr/store/-/store-0.0.8.tgz#fec39ab777f9384db4480a6d3a4871fbe811d422"
   integrity sha512-oRETD4mvMQkrYMF2xa7DtwMhgBXnpp1ybil413zy+8Vb57wNyG2RVW18A5iOyVbIGNvqVtW3y36pSQyJQ7ggYg==
 
-"@neoxr/wb@github:neoxr/wb#6.0.10":
-  version "6.0.10"
-  resolved "https://codeload.github.com/neoxr/wb/tar.gz/89a9b01323e5c9325221439366462691d0f026e4"
+"@neoxr/wb@github:neoxr/wb#6.0.11":
+  version "6.0.11"
+  resolved "https://codeload.github.com/neoxr/wb/tar.gz/e797a7e8ddd50973e7582c8905efaff17dcd559a"
   dependencies:
     "@cacheable/node-cache" "~3.0.1"
     "@neoxr/ab-test" "npm:@neoxr/wb"
@@ -323,9 +323,9 @@
     sharp "0.34.5"
     syntax-error "~1.4.0"
 
-"@neoxr/wb@github:neoxr/wb#6.0.11":
-  version "6.0.11"
-  resolved "https://codeload.github.com/neoxr/wb/tar.gz/e797a7e8ddd50973e7582c8905efaff17dcd559a"
+"@neoxr/wb@github:neoxr/wb#6.0.12":
+  version "6.0.12"
+  resolved "https://codeload.github.com/neoxr/wb/tar.gz/27367041792b3548769a1d4b95727167e1426a6f"
   dependencies:
     "@cacheable/node-cache" "~3.0.1"
     "@neoxr/ab-test" "npm:@neoxr/wb"
